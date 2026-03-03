@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Roleta de Prêmios</title>
+<style>
+body{
+    margin:0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #ffe6f2, #ffd6eb);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    height:100vh;
+}
+
+h1{
+    font-size:32px;
+    color:#ff2e93;
+    margin-bottom:20px;
+}
+
+canvas{
+    background:white;
+    border-radius:50%;
+    box-shadow:
+        0 10px 30px rgba(255,0,120,0.3),
+        inset 0 0 30px rgba(255,0,120,0.2);
+}
+
+button{
+    margin-top:25px;
+    padding:15px 40px;
+    font-size:25px;
+    font-weight:bold;
+    background: linear-gradient(45deg,#ff4da6,#ff85c2);
+    color:white;
+    border:none;
+    border-radius:30px;
+    box-shadow: 0 5px 15px rgba(255,0,120,0.4);
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+
+#resultado{
+    margin-top:20px;
+    font-size:30px;
+    color:#c2185b;
+}
+}
+</style>
+</head>
+<body>
+
+<h1>Roleta de Prêmios</h1>
+
+<canvas id="roleta" width="400" height="400"></canvas>
+<br>
+<button onclick="girar()">GIRAR</button>
+
+<h2 id="resultado"></h2>
+
+<script>
+const canvas = document.getElementById("roleta");
+const ctx = canvas.getContext("2d");
+
+const premios = [
+"Prêmio 1",
+"Prêmio 2",
+"Prêmio 3",
+"Prêmio 4",
+"Prêmio 5",
+"Prêmio 6",
+"Prêmio 7",
+"Prêmio 8",
+"Prêmio 9",
+"Prêmio 10"
+];
+
+const total = premios.length;
+const anguloSetor = 2 * Math.PI / total;
+let anguloAtual = 0;
+let girando = false;
+
+function desenhar(){
+    const raio = canvas.width/2;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    ctx.save();
+    ctx.translate(raio,raio);
+    ctx.rotate(anguloAtual);
+    ctx.translate(-raio,-raio);
+
+    for(let i=0;i<total;i++){
+        const inicio = i * anguloSetor;
+
+        ctx.beginPath();
+        ctx.moveTo(raio,raio);
+        ctx.arc(raio,raio,raio,inicio,inicio+anguloSetor);
+        ctx.fillStyle = i%2==0 ? "#ffb3d9" : "#ff99cc";
+        ctx.fill();
+       ctx.strokeStyle = "#c2185b";
+       ctx.lineWidth = 2;
+       ctx.stroke();
+
+       ctx.save();
+       ctx.translate(raio,raio);
+       ctx.rotate(inicio + anguloSetor/2);
+
+       ctx.fillStyle="white";
+       ctx.font="bold 20px Poppins";  // 👈 MUDE AQUI O TAMANHO
+       ctx.textAlign="center";
+       ctx.textBaseline="middle";
+
+ctx.fillText(premios[i], raio * 0.65, 0);
+
+ctx.restore();
+    }
+
+    ctx.restore();
+
+    // SETA FIXA NO TOPO
+    ctx.fillStyle="red";
+    ctx.beginPath();
+    ctx.moveTo(raio-15,5);
+    ctx.lineTo(raio+15,5);
+    ctx.lineTo(raio,35);
+    ctx.fill();
+}
+
+function girar(){
+    if(girando) return;
+    girando = true;
+
+    const indice = Math.floor(Math.random() * total);
+    const voltas = 6;
+
+    const raio = canvas.width / 2;
+
+    // Ângulo onde a seta está (topo)
+    const anguloSeta = -Math.PI / 2;
+
+    // Centro do setor sorteado
+    const anguloCentroSetor =
+        (indice * anguloSetor) + (anguloSetor / 2);
+
+    // Quanto precisa girar para alinhar centro do setor com a seta
+    const anguloDestino =
+        (2 * Math.PI * voltas) +
+        (anguloSeta - anguloCentroSetor);
+
+    const duracao = 3000;
+    const inicioTempo = performance.now();
+    const anguloInicial = anguloAtual;
+
+    function animar(tempo){
+        const progresso = (tempo - inicioTempo) / duracao;
+
+        if(progresso < 1){
+            anguloAtual =
+                anguloInicial +
+                (anguloDestino - anguloInicial) *
+                (1 - Math.pow(1 - progresso,3));
+
+            desenhar();
+            requestAnimationFrame(animar);
+        }else{
+            anguloAtual = anguloDestino;
+            desenhar();
+            girando = false;
+
+            document.getElementById("resultado").innerHTML =
+            "🎉 Você ganhou:<br><b>" + premios[indice] + "</b>";
+        }
+    }
+
+    requestAnimationFrame(animar);
+}
+
+desenhar();
+</script>
+
+</body>
+</html>
